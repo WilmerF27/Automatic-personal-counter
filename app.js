@@ -1,58 +1,132 @@
-// 1. Referencias del DOM (usa 'lista-registros' o 'contenedor-tarjetas' según tu index.html)
+// 1. Clave de almacenamiento y referencias del DOM
+const STORAGE_KEY = 'automatic_personal_counter_registros_v1';
+
 const formRegistro = document.getElementById('form-registro');
 const inputDescripcion = document.getElementById('descripcion');
 const selectTipo = document.getElementById('tipo');
 const inputMonto = document.getElementById('monto');
 const listaRegistros = document.getElementById('lista-registros');
 const totalGastosEl = document.getElementById('total-gastos');
+const totalIngresosEl = document.getElementById('total-ingresos');
+const balanceTotalEl = document.getElementById('balance-total');
 
-// 2. Estado en memoria: arreglo de registros
+// 2. Estado en memoria
 let registros = [];
 
-function formatearMonto(valor) {
-  return `$${Number(valor).toFixed(2)}`;
+function normalizarMonto(valor) {
+  const numero = parseFloat(valor);
+  if (!Number.isFinite(numero) || numero <= 0) {
+    return 0;
+  }
+  return Math.round(numero * 100) / 100;
 }
 
-// Recalcula el total sumando solo los elementos de tipo 'gasto'
-function recalcularTotalGastos() {
-  const sumaGastos = registros
+function formatearMoneda(valor) {
+  const limpio = Number.isFinite(valor) ? valor : 0;
+  const esNegativo = limpio < 0;
+  const absoluto = Math.abs(limpio).toFixed(2);
+  return esNegativo ? `-$${absoluto}` : `$${absoluto}`;
+}
+
+// 3. Guarda el arreglo de registros en localStorage usando JSON.stringify
+function guardarEnLocalStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+  } catch (error) {
+    console.error('Error al guardar en localStorage:', error);
+  }
+}
+
+// 4. Lee y valida los registros guardados con JSON.parse
+function cargarDesdeLocalStorage() {
+  try {
+    const datosGuardados = localStorage.getItem(STORAGE_KEY);
+    if (!datosGuardados) {
+      return [];
+    }
+
+    const parsed = JSON.parse(datosGuardados);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed
+      .filter((item) => item && typeof item.descripcion === 'string')
+      .map((item, indice) => ({
+        id: item.id ?? Date.now() + indice,
+        descripcion: item.descripcion.trim(),
+        tipo: ['tarea', 'gasto', 'ingreso'].includes(item.tipo) ? item.tipo : 'tarea',
+        monto: normalizarMonto(item.monto),
+      }))
+      .filter((item) => item.descripcion.length > 0);
+  } catch (error) {
+    console.error('Error al leer localStorage:', error);
+    return [];
+  }
+}
+
+// 5. Recalcula totales de gastos, ingresos y balance automáticamente
+function recalcularResumen() {
+  const totalGastos = registros
     .filter((item) => item.tipo === 'gasto')
-    .reduce((acumulado, item) => acumulado + Number(item.monto || 0), 0);
+    .reduce((acc, item) => acc + normalizarMonto(item.monto), 0);
 
-  totalGastosEl.textContent = formatearMonto(sumaGastos);
+  const totalIngresos = registros
+    .filter((item) => item.tipo === 'ingreso')
+    .reduce((acc, item) => acc + normalizarMonto(item.monto), 0);
+
+  const balance = totalIngresos - totalGastos;
+
+  totalGastosEl.textContent = formatearMoneda(totalGastos);
+  totalIngresosEl.textContent = formatearMoneda(totalIngresos);
+  balanceTotalEl.textContent = formatearMoneda(balance);
+
+  balanceTotalEl.classList.remove('text-white', 'text-rose-300', 'text-rose-500');
+  if (balance > 0) {
+    balanceTotalEl.classList.add('text-rose-300');
+  } else if (balance < 0) {
+    balanceTotalEl.classList.add('text-rose-500');
+  } else {
+    balanceTotalEl.classList.add('text-white');
+  }
 }
 
-// Elimina un registro por su id único, quita su tarjeta del DOM y actualiza el total
+// 6. Elimina un registro del arreglo y del DOM, actualiza localStorage y recalcula
 function eliminarRegistro(id, elementoTarjeta) {
   registros = registros.filter((item) => item.id !== id);
   elementoTarjeta.remove();
-  recalcularTotalGastos();
+  guardarEnLocalStorage();
+  recalcularResumen();
 }
 
-// Crea y dibuja una tarjeta con su botón de eliminar
+// 7. Renderiza una tarjeta dentro de #lista-registros
 function renderizarTarjeta(registro) {
-  const esGasto = registro.tipo === 'gasto';
-
   const tarjeta = document.createElement('article');
   tarjeta.dataset.id = String(registro.id);
   tarjeta.className =
     'bg-slate-800/60 border border-rose-950/80 hover:border-rose-800/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors';
 
-  const badgeClases = esGasto
-    ? 'bg-rose-950/90 text-rose-300 border border-rose-800/60'
-    : 'bg-slate-900 text-slate-300 border border-slate-700';
+  let etiquetaTipo = 'Tarea';
+  let badgeClases = 'bg-slate-900 text-slate-300 border border-slate-700';
+  let montoClases = 'text-slate-400 font-semibold text-base tabular-nums';
 
-  const montoClases = esGasto
-    ? 'text-rose-400 font-extrabold text-lg tabular-nums'
-    : 'text-slate-400 font-semibold text-base tabular-nums';
+  if (registro.tipo === 'gasto') {
+    etiquetaTipo = 'Gasto';
+    badgeClases = 'bg-rose-950/90 text-rose-300 border border-rose-800/60';
+    montoClases = 'text-rose-500 font-extrabold text-lg tabular-nums';
+  } else if (registro.tipo === 'ingreso') {
+    etiquetaTipo = 'Ingreso';
+    badgeClases = 'bg-rose-900/50 text-rose-200 border border-rose-700/60';
+    montoClases = 'text-rose-300 font-extrabold text-lg tabular-nums';
+  }
 
-  const textoMonto = registro.monto > 0 ? formatearMonto(registro.monto) : 'Sin monto';
+  const textoMonto = registro.monto > 0 ? formatearMoneda(registro.monto) : '$0.00';
 
   tarjeta.innerHTML = `
     <div class="space-y-1.5">
       <div class="flex items-center gap-2.5">
         <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badgeClases}">
-          ${esGasto ? 'Gasto' : 'Tarea'}
+          ${etiquetaTipo}
         </span>
         <span class="text-xs text-slate-400">Registro #${registro.id}</span>
       </div>
@@ -71,7 +145,6 @@ function renderizarTarjeta(registro) {
     </div>
   `;
 
-  // Escucha el clic en el botón eliminar de esta tarjeta específica
   const btnEliminar = tarjeta.querySelector('.btn-eliminar');
   btnEliminar.addEventListener('click', () => {
     eliminarRegistro(registro.id, tarjeta);
@@ -80,16 +153,23 @@ function renderizarTarjeta(registro) {
   listaRegistros.prepend(tarjeta);
 }
 
-// Evento submit del formulario
+// 8. Dibuja todos los registros guardados en la lista
+function renderizarTodosLosRegistros() {
+  listaRegistros.innerHTML = '';
+  registros.forEach((registro) => {
+    renderizarTarjeta(registro);
+  });
+}
+
+// 9. Manejo del envío del formulario
 formRegistro.addEventListener('submit', (evento) => {
   evento.preventDefault();
 
   const descripcion = inputDescripcion.value.trim();
-  const tipo = selectTipo.value;
-  const montoNumerico = parseFloat(inputMonto.value);
-  const monto = Number.isNaN(montoNumerico) || montoNumerico < 0 ? 0 : montoNumerico;
-
   if (!descripcion) return;
+
+  const tipo = selectTipo.value;
+  const monto = normalizarMonto(inputMonto.value);
 
   const nuevoRegistro = {
     id: Date.now() + Math.floor(Math.random() * 1000),
@@ -99,12 +179,17 @@ formRegistro.addEventListener('submit', (evento) => {
   };
 
   registros.push(nuevoRegistro);
+  guardarEnLocalStorage();
   renderizarTarjeta(nuevoRegistro);
-  recalcularTotalGastos();
+  recalcularResumen();
 
   formRegistro.reset();
   inputDescripcion.focus();
 });
 
-// Inicializa el total en $0.00 al cargar
-recalcularTotalGastos();
+// 10. Carga inicial o recarga (F5): restaura datos, dibuja tarjetas y recalcula totales
+document.addEventListener('DOMContentLoaded', () => {
+  registros = cargarDesdeLocalStorage();
+  renderizarTodosLosRegistros();
+  recalcularResumen();
+});

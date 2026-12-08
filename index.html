@@ -3,29 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Automatic Personal Counter</title>
+  <title>Automatic Personal Counter · Organizador de Tareas y Gastos</title>
   <!-- Tailwind CSS vía CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-900 text-slate-100 antialiased selection:bg-rose-900 selection:text-rose-100">
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
 
-    <!-- 1. ENCABEZADO PRINCIPAL Y CONTADOR TOTAL DE GASTOS -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800">
+    <!-- 1. ENCABEZADO PRINCIPAL Y RESUMEN (GASTOS, INGRESOS Y BALANCE) -->
+    <header class="flex flex-col gap-6 pb-6 border-b border-slate-800">
       <div>
         <span class="text-xs font-semibold uppercase tracking-wider text-rose-500">
-          Organizador de Tareas y Gastos
+          Organizador de Tareas, Gastos e Ingresos
         </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
           Automatic Personal Counter
         </h1>
       </div>
 
-      <div class="bg-slate-800/70 border border-rose-950/80 rounded-2xl px-5 py-3.5 sm:text-right">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total de gastos</p>
-        <p id="total-gastos" class="text-2xl sm:text-3xl font-extrabold text-rose-500 tabular-nums mt-0.5">
-          $0.00
-        </p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-800/70 border border-rose-950/80 rounded-2xl px-5 py-3.5">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total de gastos</p>
+          <p id="total-gastos" class="text-2xl font-extrabold text-rose-500 tabular-nums mt-0.5">
+            $0.00
+          </p>
+        </div>
+
+        <div class="bg-slate-800/70 border border-rose-950/80 rounded-2xl px-5 py-3.5">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total de ingresos</p>
+          <p id="total-ingresos" class="text-2xl font-extrabold text-rose-300 tabular-nums mt-0.5">
+            $0.00
+          </p>
+        </div>
+
+        <div class="bg-slate-800/70 border border-rose-950/80 rounded-2xl px-5 py-3.5">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Balance</p>
+          <p id="balance-total" class="text-2xl font-extrabold text-white tabular-nums mt-0.5">
+            $0.00
+          </p>
+        </div>
       </div>
     </header>
 
@@ -48,7 +64,7 @@
               id="descripcion"
               name="descripcion"
               required
-              placeholder="Ej. Compra de supermercado o revisar entregas"
+              placeholder="Ej. Compra de supermercado, pago o revisar entregas"
               class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 transition-colors"
             />
           </div>
@@ -63,8 +79,9 @@
                 name="tipo"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 transition-colors"
               >
-                <option value="gasto">Gasto</option>
                 <option value="tarea">Tarea</option>
+                <option value="gasto">Gasto</option>
+                <option value="ingreso">Ingreso</option>
               </select>
             </div>
 
@@ -97,12 +114,12 @@
       <section aria-labelledby="titulo-registros" class="lg:col-span-7 space-y-4">
         <div class="flex items-center justify-between">
           <h2 id="titulo-registros" class="text-lg font-bold text-white">
-            Tareas y gastos registrados
+            Tareas, gastos e ingresos registrados
           </h2>
           <span class="text-xs text-rose-400/90">Actualizado en tiempo real</span>
         </div>
 
-       <div id="lista-registros" class="grid grid-cols-1 gap-4"></div>
+        <div id="lista-registros" class="grid grid-cols-1 gap-4"></div>
       </section>
 
     </main>
